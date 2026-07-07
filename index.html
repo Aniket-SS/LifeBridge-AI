@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeBridge AI - Emergency Response & Disaster Assistant</title>
+    <meta name="description" content="Real-time disaster coordinator, emergency AI assistant, safe routing, shelter locator, and crowd-sourced aid network.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Distress SOS Beacon Alert Flashing Screen Overlay -->
+    <div id="sosOverlay" class="sos-overlay hidden">
+        <div class="sos-alert-box">
+            <div class="sos-alert-icon">⚠️</div>
+            <h2 id="sosTitle">SOS DISTRESS BEACON ACTIVE</h2>
+            <p id="sosSubtitle">Mock emergency coordinates transmitted to NDRF & BMC Disaster Units. Simulated siren active.</p>
+            <button id="deactivateSosBtn" class="btn btn-crimson">Deactivate Distress Signal</button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <div class="logo-icon-wrapper">
+                    <svg class="logo-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L3 7V12C3 17.5 7 21.3 12 22C17 21.3 21 17.5 21 12V7L12 2Z" fill="url(#logoGrad)" stroke="var(--accent-glow)" stroke-width="1.5"/>
+                        <path d="M9 12H11V10C11 9.4 11.4 9 12 9C12.6 9 13 9.4 13 10V12H15C15.6 12 16 12.4 16 13C16 13.6 15.6 14 15 14H13V16C13 16.6 12.6 17 12 17C11.4 17 11 16.6 11 16V14H9C8.4 14 8 13.6 8 13C8 12.4 8.4 12 9 12Z" fill="white"/>
+                        <defs>
+                            <linearGradient id="logoGrad" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#ff4a4a"/>
+                                <stop offset="1" stop-color="#800000"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h2>LifeBridge <span class="neon-text">AI</span></h2>
+                    <p id="tagline">India Relief Console</p>
+                </div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="#" class="nav-item active" data-target="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label" data-key="nav_dashboard">Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-target="chatbot">
+                    <span class="nav-icon">💬</span>
+                    <span class="nav-label" data-key="nav_assistant">AI Assistant</span>
+                </a>
+                <a href="#" class="nav-item" data-target="registry">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-label" data-key="nav_registry">Safety Check-In</span>
+                </a>
+                <a href="#" class="nav-item" data-target="supply">
+                    <span class="nav-icon">📦</span>
+                    <span class="nav-label" data-key="nav_supplies">Supply Board</span>
+                </a>
+                <a href="#" class="nav-item" data-target="quiz">
+                    <span class="nav-icon">🎓</span>
+                    <span class="nav-label" data-key="nav_training">Preparedness Quiz</span>
+                </a>
+                <a href="#" class="nav-item" data-target="handbook">
+                    <span class="nav-icon">🩹</span>
+                    <span class="nav-label" data-key="nav_firstaid">First Aid Guide</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <div class="indicator-pulse pulse-green"></div>
+                    <span id="systemStatusText">System Live: Offline Mode Sync</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Body Area -->
+        <main class="main-content">
+            <!-- Top Controls Header -->
+            <header class="top-header">
+                <!-- Disaster Type Toggles -->
+                <div class="disaster-toggle-container">
+                    <span class="section-label" data-key="disaster_scenario">Active Scenario:</span>
+                    <div class="disaster-chips">
+                        <button class="disaster-chip active" data-type="flood">
+                            <span class="chip-icon">🌊</span> <span data-key="disaster_flood">Flood</span>
+                        </button>
+                        <button class="disaster-chip" data-type="earthquake">
+                            <span class="chip-icon">🫨</span> <span data-key="disaster_earthquake">Earthquake</span>
+                        </button>
+                        <button class="disaster-chip" data-type="cyclone">
+                            <span class="chip-icon">🌀</span> <span data-key="disaster_cyclone">Cyclone</span>
+                        </button>
+                        <button class="disaster-chip" data-type="accident">
+                            <span class="chip-icon">💥</span> <span data-key="disaster_accident">Industrial Accident</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Global Header Utilities -->
+                <div class="header-utilities">
+                    <!-- Language Selection -->
+                    <div class="language-dropdown">
+                        <select id="langSelect" class="styled-select">
+                            <option value="en">English (EN)</option>
+                            <option value="es">Español (ES)</option>
+                            <option value="ja">日本語 (JA)</option>
+                            <option value="hi">हिन्दी (HI)</option>
+                        </select>
+                    </div>
+
+                    <!-- SOS Panic Action -->
+                    <button id="sosBtn" class="btn btn-sos">
+                        <span class="sos-icon">🆘</span> SOS DISTRESS
+                    </button>
+                </div>
+            </header>
+
+            <!-- Broadcast Alert Banner Ticker -->
+            <section class="live-ticker-section">
+                <div class="ticker-label">
+                    <span class="pulse-red-glow"></span>
+                    <span data-key="ticker_title">LIVE BROADCAST</span>
+                </div>
+                <div class="ticker-wrapper">
+                    <div id="alertTickerText" class="ticker-content">
+                        Loading real-time broadcast emergency bulletins...
+                    </div>
+                </div>
+            </section>
+
+            <!-- Scrollable Views Container -->
+            <div class="content-view-port">
+                
+                <!-- 1. DASHBOARD VIEW -->
+                <section id="dashboard" class="content-section active">
+                    <div class="dashboard-grid">
+                        <!-- Left Panel: Map & Navigation -->
+                        <div class="map-container-card">
+                            <div class="card-header">
+                                <div class="header-left">
+                                    <span class="card-icon">🗺️</span>
+                                    <h3 data-key="map_title">Live Emergency Navigation Matrix</h3>
+                                </div>
+                                <span class="card-hint" data-key="map_hint">Double-click / Tap map to report custom safety incident</span>
+                            </div>
+                            <div class="map-wrapper">
+                                <div id="map"></div>
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: Critical Metrics & Feeds -->
+                        <div class="dashboard-sidebar-grid">
+                            <!-- Resource Metrics Gauge Card -->
+                            <div class="dashboard-card metrics-card">
+                                <h3 data-key="metrics_title">Disaster Resource Allocation</h3>
+                                <div class="resource-gauges">
+                                    <div class="gauge-item">
+                                        <div class="circular-progress" id="shelterGauge" style="--percent: 64;">
+                                            <div class="inner-value">64%</div>
+                                        </div>
+                                        <span class="gauge-label" data-key="metrics_shelter">Shelter Space</span>
+                                    </div>
+                                    <div class="gauge-item">
+                                        <div class="circular-progress progress-cyan" id="waterGauge" style="--percent: 78;">
+                                            <div class="inner-value">78%</div>
+                                        </div>
+                                        <span class="gauge-label" data-key="metrics_water">Clean Water</span>
+                                    </div>
+                                    <div class="gauge-item">
+                                        <div class="circular-progress progress-orange" id="medGauge" style="--percent: 45;">
+                                            <div class="inner-value">45%</div>
+                                        </div>
+                                        <span class="gauge-label" data-key="metrics_medical">Medical Staff</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Live Broadcast/Feeds Area -->
+                            <div class="dashboard-card feeds-card">
+                                <div class="card-header-simple">
+                                    <h3 data-key="feeds_title">Active Distress & Reports Feed</h3>
+                                    <span class="badge badge-accent" id="feedCounter">0 Reports</span>
+                                </div>
+                                <div class="feed-list" id="dashboardReportFeed">
+                                    <!-- Populated dynamically by app.js -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. AI ASSISTANT VIEW -->
+                <section id="chatbot" class="content-section">
+                    <div class="chatbot-grid">
+                        <!-- AI Options Panel -->
+                        <div class="ai-controls-card">
+                            <h3 data-key="chatbot_options_title">Emergency Diagnostic Aid</h3>
+                            <p class="section-desc" data-key="chatbot_options_desc">Select a preset question to receive instant critical guides & shelter coordinates.</p>
+                            <div class="chatbot-chips" id="chatbotQuickChips">
+                                <!-- Chips dynamically updated per disaster -->
+                            </div>
+
+                            <div class="ai-status-box">
+                                <div class="ai-brain-icon">🤖</div>
+                                <div class="ai-status-info">
+                                    <h4>LifeBridge Sentinel AI</h4>
+                                    <p id="aiCapabilityText">Online. Triage protocols loaded.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Console -->
+                        <div class="chat-console-card">
+                            <div class="chat-header">
+                                <div class="chat-user-profile">
+                                    <div class="avatar">AI</div>
+                                    <div>
+                                        <h4 data-key="chatbot_header_name">Crisis Assistant Agent</h4>
+                                        <span class="online-dot-text"><span class="dot"></span><span data-key="chatbot_status">Active Relief Guide</span></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="chat-messages-container" id="chatMessageList">
+                                <!-- Populated dynamically by app.js -->
+                            </div>
+                            <form class="chat-input-bar" id="chatbotInputForm">
+                                <input type="text" id="chatInputText" placeholder="Type emergency question (e.g. 'cpr guidelines', 'closest safe shelter')..." autocomplete="off">
+                                <button type="submit" class="btn btn-send">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. FAMILY SAFETY REGISTRY -->
+                <section id="registry" class="content-section">
+                    <div class="registry-grid">
+                        <div class="registry-left-panel">
+                            <!-- Registration Check-In Form -->
+                            <div class="dashboard-card font-jakarta">
+                                <h3 class="panel-title" data-key="registry_checkin_title">Mark Yourself / Family Member Safe</h3>
+                                <p class="section-desc" data-key="registry_checkin_desc">Register status details to help rescue workers and relatives identify your safety location.</p>
+                                
+                                <form id="checkInForm" class="styled-form">
+                                    <div class="form-group">
+                                        <label for="regName" data-key="registry_form_name">Full Name</label>
+                                        <input type="text" id="regName" placeholder="e.g. Jane Doe" required>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="regPhone" data-key="registry_form_phone">Contact Phone</label>
+                                            <input type="tel" id="regPhone" placeholder="e.g. +1 555 123 4567" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="regShelter" data-key="registry_form_location">Current Location / Shelter</label>
+                                            <select id="regShelter" class="styled-select">
+                                                <!-- Populated dynamically based on disaster shelters -->
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="regCondition" data-key="registry_form_status">Medical & Survival Condition</label>
+                                        <select id="regCondition" class="styled-select">
+                                            <option value="safe_healthy" data-key="status_healthy">Safe & Healthy (No Assistance Needed)</option>
+                                            <option value="needs_supplies" data-key="status_supplies">Safe but Needs Supplies (Food/Water)</option>
+                                            <option value="injured_stable" data-key="status_injured">Injured but Stable (Needs Minor Medical aid)</option>
+                                            <option value="stranded" data-key="status_stranded">Stranded (Requires active Evacuation assistance)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="regNotes" data-key="registry_form_notes">Additional Notes (Optional)</label>
+                                        <textarea id="regNotes" rows="2" placeholder="e.g., With family of 3. Have dry food for 2 days."></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-success" data-key="registry_form_submit">Register Safety Status</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Safety Locator Dashboard -->
+                        <div class="registry-right-panel">
+                            <div class="dashboard-card font-jakarta search-registry-card">
+                                <h3 class="panel-title" data-key="registry_search_title">Search Safe Check-In Records</h3>
+                                <div class="search-bar-wrapper">
+                                    <input type="text" id="registrySearchInput" placeholder="Search by name, phone number, or current shelter...">
+                                    <span class="search-icon">🔍</span>
+                                </div>
+                                <div class="records-container">
+                                    <div class="table-responsive">
+                                        <table class="data-table">
+                                            <thead>
+                                                <tr>
+                                                    <th data-key="table_name">Name</th>
+                                                    <th data-key="table_status">Status</th>
+                                                    <th data-key="table_location">Current Location</th>
+                                                    <th data-key="table_time">Checked In</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="registryTableBody">
+                                                <!-- Check-in entries rendered dynamically -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. SUPPLY BOARD -->
+                <section id="supply" class="content-section">
+                    <div class="supply-grid">
+                        <!-- Request Aid Form -->
+                        <div class="supply-form-container">
+                            <div class="dashboard-card font-jakarta">
+                                <h3 class="panel-title" data-key="supply_req_title">Post Critical Supply Request</h3>
+                                <p class="section-desc" data-key="supply_req_desc">Need infant supplies, critical medication, food rations or shelter gear? Request peer support.</p>
+                                
+                                <form id="supplyRequestForm" class="styled-form">
+                                    <div class="form-group">
+                                        <label for="supplyItem" data-key="supply_form_item">Required Resource / Item</label>
+                                        <input type="text" id="supplyItem" placeholder="e.g., Insulin cartridges, Bottled Water (50L)" required>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="supplyCategory" data-key="supply_form_category">Category</label>
+                                            <select id="supplyCategory" class="styled-select">
+                                                <option value="water_food" data-key="cat_water">Water & Rations</option>
+                                                <option value="medical" data-key="cat_medical">Medical & First Aid</option>
+                                                <option value="shelter_warmth" data-key="cat_shelter">Shelter & Warmth</option>
+                                                <option value="hygiene" data-key="cat_hygiene">Hygiene & Infant Care</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="supplyPriority" data-key="supply_form_priority">Urgency Priority</label>
+                                            <select id="supplyPriority" class="styled-select">
+                                                <option value="critical" data-key="priority_critical">🔴 Critical (Immediate Threat)</option>
+                                                <option value="high" data-key="priority_high">🟠 High (Need within 12 hours)</option>
+                                                <option value="medium" data-key="priority_medium">🟡 Medium (Supplies running low)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="supplyLocation" data-key="supply_form_location">Location / Delivery Destination</label>
+                                        <input type="text" id="supplyLocation" placeholder="e.g. Shelter 2 (Central High School, Gym)" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="supplyContact" data-key="supply_form_contact">On-site Contact</label>
+                                        <input type="text" id="supplyContact" placeholder="e.g., Mark Watson (+1 555 987 6543)" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-neon-cyan" data-key="supply_form_submit">Publish Aid Request</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Supply Coordination List -->
+                        <div class="supply-list-container">
+                            <div class="dashboard-card font-jakarta supply-board-card">
+                                <div class="card-header-flex">
+                                    <h3 class="panel-title" data-key="supply_board_title">Active Relief Requests</h3>
+                                    <span class="active-coord-status" data-key="supply_board_sync">Synchronized Live</span>
+                                </div>
+                                <div class="supply-cards-feed" id="supplyRequestCardsFeed">
+                                    <!-- Supply posts rendered here by app.js -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. PREPAREDNESS QUIZ -->
+                <section id="quiz" class="content-section">
+                    <div class="quiz-layout-card">
+                        <!-- Welcome / Badge view -->
+                        <div class="quiz-container" id="quizContainer">
+                            <div class="quiz-intro" id="quizIntro">
+                                <span class="badge-icon-shield">🛡️</span>
+                                <h2 data-key="quiz_title">Disaster Survival Preparedness Training</h2>
+                                <p data-key="quiz_desc">Test your survival skills and understanding of standard emergency protocols. Complete this trivia assessment matching the active scenario to gain a certifiable badge.</p>
+                                <button class="btn btn-neon-cyan" id="startQuizBtn" data-key="quiz_btn_start">Begin Knowledge Assessment</button>
+                            </div>
+
+                            <div class="quiz-active hidden" id="quizActiveArea">
+                                <div class="quiz-header-status">
+                                    <span class="quiz-question-counter" id="quizCounterText">Question 1 of 5</span>
+                                    <div class="quiz-progress-bar-bg">
+                                        <div class="quiz-progress-fill" id="quizProgressFill" style="width: 20%;"></div>
+                                    </div>
+                                </div>
+                                <h3 class="quiz-question-title" id="quizQuestionTitle">Question Text</h3>
+                                <div class="quiz-options-list" id="quizOptionsList">
+                                    <!-- Options populated dynamically -->
+                                </div>
+                                <div class="quiz-explanation hidden" id="quizExplanationBox">
+                                    <p id="quizExplanationText">Explanation text goes here...</p>
+                                </div>
+                                <button class="btn btn-neon-cyan hidden" id="quizNextBtn" data-key="quiz_btn_next">Next Question</button>
+                            </div>
+
+                            <div class="quiz-result hidden" id="quizResultArea">
+                                <div class="badge-earned-wrapper">
+                                    <svg class="certificate-badge-svg" viewBox="0 0 200 200" width="160" height="160" xmlns="http://www.w3.org/2000/svg">
+                                        <circle cx="100" cy="100" r="85" fill="none" stroke="var(--neon-cyan)" stroke-width="6" stroke-dasharray="10 5" />
+                                        <circle cx="100" cy="100" r="75" fill="var(--glass-bg-accent)" />
+                                        <polygon points="100,25 125,75 180,85 140,125 150,180 100,150 50,180 60,125 20,85 75,75" fill="url(#goldGrad)" stroke="gold" stroke-width="2"/>
+                                        <text x="100" y="115" font-family="'Outfit', sans-serif" font-size="14" font-weight="800" fill="white" text-anchor="middle">LIFEBRIDGE</text>
+                                        <text x="100" y="130" font-family="'Outfit', sans-serif" font-size="10" font-weight="600" fill="var(--neon-cyan)" text-anchor="middle" id="badgeDisasterText">FLOOD RELIEF</text>
+                                        <defs>
+                                            <linearGradient id="goldGrad" x1="20" y1="25" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+                                                <stop offset="0%" stop-color="#ffe259"/>
+                                                <stop offset="100%" stop-color="#ffa751"/>
+                                            </linearGradient>
+                                        </defs>
+                                    </svg>
+                                </div>
+                                <h2 data-key="quiz_cert_title">Knowledge Assessment Complete!</h2>
+                                <p id="quizScoreReportText">You scored 5 out of 5! Excellent command of disaster protocol.</p>
+                                <div class="badge-card-info">
+                                    <h4 data-key="quiz_badge_earned">Badge Earned</h4>
+                                    <p id="badgeSubTitle">LifeBridge Safety Practitioner Badge</p>
+                                </div>
+                                <button class="btn btn-neon-cyan" id="resetQuizBtn" data-key="quiz_btn_restart">Retake Assessment</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. FIRST AID & HANDBOOK VIEW -->
+                <section id="handbook" class="content-section">
+                    <div class="handbook-container">
+                        <div class="handbook-nav-tabs">
+                            <button class="handbook-tab-btn active" data-tab="cpr">🫀 CPR Guidelines</button>
+                            <button class="handbook-tab-btn" data-tab="bleeding">🩸 Severe Bleeding</button>
+                            <button class="handbook-tab-btn" data-tab="burns">🔥 Burn Treatment</button>
+                            <button class="handbook-tab-btn" data-tab="fractures">🦴 Splinting Fractures</button>
+                        </div>
+
+                        <!-- Tab Contents -->
+                        <div class="handbook-tab-content font-jakarta">
+                            <!-- CPR Tab -->
+                            <div class="tab-panel active" id="tab-cpr">
+                                <div class="handbook-content-layout">
+                                    <div class="handbook-text">
+                                        <h3>Cardiopulmonary Resuscitation (CPR)</h3>
+                                        <p class="summary-text">For adults experiencing cardiac arrest (unresponsive, not breathing normally).</p>
+                                        <ol class="step-list">
+                                            <li>
+                                                <strong>Verify Scene Safety:</strong> Ensure environment is safe for you and the patient.
+                                            </li>
+                                            <li>
+                                                <strong>Check Responsiveness:</strong> Tap shoulders and shout "Are you okay?".
+                                            </li>
+                                            <li>
+                                                <strong>Call for Assistance:</strong> Call local emergency dispatch. Direct a bystander to search for an AED.
+                                            </li>
+                                            <li>
+                                                <strong>Start Chest Compressions:</strong> Place hands in the center of the chest. Push hard and fast: 100-120 compressions per minute at a depth of 2 to 2.4 inches.
+                                            </li>
+                                            <li>
+                                                <strong>Give Rescue Breaths:</strong> If trained, open airway using head-tilt/chin-lift. Deliver 2 rescue breaths after every 30 chest compressions.
+                                            </li>
+                                            <li>
+                                                <strong>Use AED:</strong> As soon as an Automated External Defibrillator arrives, turn it on and follow verbal prompts.
+                                            </li>
+                                        </ol>
+                                        <div class="warning-alert">
+                                            ⚠️ <strong>Emergency Note:</strong> Hand-only CPR (compressions without breaths) is highly effective and recommended for untrained bystanders.
+                                        </div>
+                                    </div>
+                                    <div class="handbook-visual animate-breath">
+                                        <svg viewBox="0 0 200 200" class="first-aid-svg">
+                                            <!-- Compression SVG Graphics -->
+                                            <circle cx="100" cy="100" r="70" fill="none" stroke="var(--neon-crimson)" stroke-width="4" />
+                                            <circle cx="100" cy="100" r="50" fill="var(--glass-bg-accent)" />
+                                            <path d="M100 65C92 50 70 50 70 75C70 110 100 130 100 130C100 130 130 110 130 75C130 50 108 50 100 65Z" fill="var(--accent-glow)" />
+                                            <g transform="translate(85, 75)">
+                                                <!-- Hands overlay -->
+                                                <path d="M15 10H5C3 10 2 11 2 13V20H28V13C28 11 27 10 25 10H15Z" fill="white" opacity="0.8"/>
+                                                <path d="M20 2H10C8 2 7 3 7 5V12H23V5C23 3 22 2 20 2Z" fill="white" opacity="0.9"/>
+                                            </g>
+                                        </svg>
+                                        <span class="visual-caption">Rhythm: Push at 100-120 Beats Per Minute</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bleeding Tab -->
+                            <div class="tab-panel" id="tab-bleeding">
+                                <div class="handbook-content-layout">
+                                    <div class="handbook-text">
+                                        <h3>Severe Bleeding Control</h3>
+                                        <p class="summary-text">Immediate steps to prevent hypovolemic shock from catastrophic hemorrhage.</p>
+                                        <ol class="step-list">
+                                            <li>
+                                                <strong>Apply Direct Pressure:</strong> Place a clean cloth or sterile dressing over the wound. Press firmly with both hands.
+                                            </li>
+                                            <li>
+                                                <strong>Elevate (If Possible):</strong> Keep the injured limb above heart level to decrease perfusion pressure.
+                                            </li>
+                                            <li>
+                                                <strong>Maintain Pressure:</strong> Secure the dressing with a pressure bandage. If blood leaks through, add another layer—do not remove the original dressing.
+                                            </li>
+                                            <li>
+                                                <strong>Tourniquet Application:</strong> If bleeding is life-threatening on an arm or leg and pressure fails:
+                                                <ul>
+                                                    <li>Apply 2-3 inches above the wound (never on a joint).</li>
+                                                    <li>Tighten windlass rod until bleeding stops.</li>
+                                                    <li>Write the application time on the tourniquet label.</li>
+                                                </ul>
+                                            </li>
+                                        </ol>
+                                        <div class="caution-alert">
+                                            🚫 <strong>Contraindication:</strong> Do not remove dressings once applied. Removing them disrupts clotting mechanisms.
+                                        </div>
+                                    </div>
+                                    <div class="handbook-visual">
+                                        <svg viewBox="0 0 200 200" class="first-aid-svg">
+                                            <rect x="50" y="80" width="100" height="40" rx="10" fill="var(--glass-bg-accent)" stroke="var(--neon-orange)" stroke-width="2" />
+                                            <path d="M85 80H115V120H85V80Z" fill="var(--neon-crimson)" opacity="0.8" />
+                                            <line x1="80" y1="70" x2="120" y2="70" stroke="white" stroke-width="4" />
+                                            <line x1="100" y1="60" x2="100" y2="130" stroke="white" stroke-width="4" />
+                                        </svg>
+                                        <span class="visual-caption">Apply constant, heavy pressure directly on the source</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Burns Tab -->
+                            <div class="tab-panel" id="tab-burns">
+                                <div class="handbook-content-layout">
+                                    <div class="handbook-text">
+                                        <h3>Thermal and Chemical Burn Management</h3>
+                                        <p class="summary-text">Immediate first aid to reduce tissue damage and mitigate severe pain.</p>
+                                        <ol class="step-list">
+                                            <li>
+                                                <strong>Cool the Burn:</strong> Run cool (not freezing) clean tap water over the burn site for 10-20 minutes.
+                                            </li>
+                                            <li>
+                                                <strong>Remove Constrictions:</strong> Gently slide off rings, watches, or tight clothing near the burned area before swelling commences.
+                                            </li>
+                                            <li>
+                                                <strong>Cover Loosely:</strong> Apply a sterile, non-adherent gauze bandage or clean plastic wrap loosely to shield the raw nerve endings.
+                                            </li>
+                                            <li>
+                                                <strong>Avoid Blister Popping:</strong> Do not puncture fluid-filled blisters, as this exposes tissue to bacterial infection.
+                                            </li>
+                                        </ol>
+                                        <div class="warning-alert">
+                                            ❌ <strong>Critical Error:</strong> Never apply butter, ice, oils, or toothpaste to a burn. These trap heat inside tissues and aggravate damage.
+                                        </div>
+                                    </div>
+                                    <div class="handbook-visual">
+                                        <svg viewBox="0 0 200 200" class="first-aid-svg">
+                                            <circle cx="100" cy="100" r="60" fill="var(--glass-bg-accent)" stroke="var(--neon-cyan)" stroke-width="2"/>
+                                            <path d="M100 50 C120 80, 130 90, 110 120 C90 140, 70 120, 80 100 Z" fill="var(--neon-orange)" />
+                                            <path d="M100 70 C110 90, 115 100, 105 115 C95 125, 85 115, 90 105 Z" fill="gold" />
+                                            <!-- Water drops -->
+                                            <circle cx="100" cy="40" r="4" fill="var(--neon-cyan)" />
+                                            <circle cx="120" cy="45" r="3" fill="var(--neon-cyan)" />
+                                            <circle cx="80" cy="45" r="3" fill="var(--neon-cyan)" />
+                                        </svg>
+                                        <span class="visual-caption">Cool with clean running water. Avoid ice.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Fractures Tab -->
+                            <div class="tab-panel" id="tab-fractures">
+                                <div class="handbook-content-layout">
+                                    <div class="handbook-text">
+                                        <h3>Splinting and Immobilizing Fractures</h3>
+                                        <p class="summary-text">How to secure an injured limb to prevent nerve damage and blood vessel rupture.</p>
+                                        <ol class="step-list">
+                                            <li>
+                                                <strong>Immobilize Above and Below:</strong> Secure joints both above and below the suspected fracture line.
+                                            </li>
+                                            <li>
+                                                <strong>Find Rigid Supports:</strong> Use rolled newspapers, straight branches, boards, or folded cardboard to act as splints.
+                                            </li>
+                                            <li>
+                                                <strong>Pad the Splint:</strong> Insert towels, clothing, or soft dressings between the rigid splint and the skin to prevent pressure necrosis.
+                                            </li>
+                                            <li>
+                                                <strong>Tie Securely:</strong> Secure the splints using cravats, bandages, or tape. Ensure ties do not obstruct blood circulation (check distal pulse).
+                                            </li>
+                                        </ol>
+                                        <div class="caution-alert">
+                                            ⚠️ <strong>Compound Fractures:</strong> If bone protrudes, cover with sterile dressings first. Never attempt to push the bone back in.
+                                        </div>
+                                    </div>
+                                    <div class="handbook-visual">
+                                        <svg viewBox="0 0 200 200" class="first-aid-svg">
+                                            <!-- Splinting visual -->
+                                            <rect x="40" y="85" width="120" height="30" rx="3" fill="var(--glass-bg-accent)" stroke="var(--neon-green)" stroke-width="2" />
+                                            <line x1="30" y1="80" x2="170" y2="80" stroke="white" stroke-width="6" stroke-dasharray="10 5" />
+                                            <line x1="30" y1="120" x2="170" y2="120" stroke="white" stroke-width="6" stroke-dasharray="10 5" />
+                                            <circle cx="100" cy="100" r="10" fill="var(--neon-green)" opacity="0.6" />
+                                        </svg>
+                                        <span class="visual-caption">Immobilize limb firmly. Keep knots away from injury.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Application Logic Script -->
+    <script src="app.js?v=2.0"></script>
+</body>
+</html>
